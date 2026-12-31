@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" role="img" aria-label="开团流程示意">
+<rect width="1000" height="250" rx="18" fill="#10243b"/>
+<g font-family="Arial,Microsoft Yahei,sans-serif" fill="#fff">
+<text x="32" y="43" font-size="24" font-weight="bold">GroupBuy Local · 开团流程</text>
+<text x="32" y="70" font-size="13" fill="#b9d5eb">虚构流程示意 · 人工核款后才生成交付草稿</text>
+<g fill="#204568" stroke="#4b8ab0"><rect x="32" y="103" width="166" height="104" rx="12"/><rect x="232" y="103" width="166" height="104" rx="12"/><rect x="432" y="103" width="166" height="104" rx="12"/><rect x="632" y="103" width="166" height="104" rx="12"/><rect x="832" y="103" width="136" height="104" rx="12"/></g>
+<g font-size="17" text-anchor="middle"><text x="115" y="145">收单 / 导入</text><text x="315" y="145">字段核对</text><text x="515" y="145">人工核款</text><text x="715" y="145">工厂草稿</text><text x="900" y="145">物流回执</text></g>
+<g font-size="12" text-anchor="middle" fill="#c8e2f4"><text x="115" y="177">CSV / XLSX / 表单</text><text x="315" y="177">去重与异常</text><text x="515" y="177">真实账单确认</text><text x="715" y="177">必要字段</text><text x="900" y="177">逐人核查</text></g>
+<g font-size="24" fill="#70d9c0" text-anchor="middle"><text x="215" y="163">→</text><text x="415" y="163">→</text><text x="615" y="163">→</text><text x="815" y="163">→</text></g>
+</g></svg>
