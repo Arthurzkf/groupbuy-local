@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ c.title }} · 临时收单</title>
+<style>
+*{box-sizing:border-box}body{background:#edf3f9;color:#172c4b;font:16px/1.6 system-ui,sans-serif;margin:0}
+main{max-width:730px;padding:20px 14px 50px;margin:auto}header{border-radius:22px;padding:22px;background:#153762;color:white}
+h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.12rem;margin-bottom:8px}header p{color:#d7edff;font-size:.95rem;margin-top:6px}
+section{background:white;border:1px solid #dae3ed;padding:18px;border-radius:18px;margin:14px 0;overflow-wrap:anywhere}
+input:not([type=checkbox]),select,textarea,button,a{font:inherit;padding:10px 12px;display:block;border:1px solid #bccdde;border-radius:10px;background:white;width:100%;color:#163861;margin-top:5px;min-height:46px}
+select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M4 7l5 5 5-5' fill='none' stroke='%23204c81' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 8px center;padding-right:24px}
+label{display:block;margin-top:12px;font-weight:600}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+button,a{background:#1d55be;text-decoration:none;color:white;font-weight:600;border:none;margin-top:15px;text-align:center;cursor:pointer}
+small{font-size:.9rem;color:#4c6080}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.light,a{color:#18478c;background:#eaf2ff}.warn{color:#a02d2d;background:#fff1ec}b{color:#116852}p{white-space:pre-wrap}
+</style>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ session.csrf }}">{% endmacro %}
+<main><header><h1>{{ c.title }}</h1><p>¥{{ "%.2f"|format(c.cents / 100) }} / 件　·　截止 {{ expires }}</p></header>
+{% if view=="form" %}
+<section><h2>填写订单</h2><small>仅供本团核款和寄送。请提供最少必要信息，凭证请先遮住余额和无关交易。提交后仍需团长核实。</small>
+<form method="post" enctype="multipart/form-data">{{ csrf() }}<input type="hidden" name="nonce" value="{{ session.nonce }}">
+<label>买家称呼<input name="buyer_name" maxlength="32" required></label>
+<div class="row"><label>颜色<select name="color" required><option value="">请选择</option>{% for k in ["蓝","白","灰"] %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>尺码<select name="size" required><option value="">请选择</option>{% for k in ["S","M","L","XL"] %}<option>{{ k }}</option>{% endfor %}</select></label>
+<label>数量<input name="quantity" type="number" value="1" min="1" max="10" step="1" required></label></div>
+<label>收货信息<textarea rows="3" name="shipping" maxlength="350" placeholder="收货人、电话、地区及地址" required></textarea></label>
+<label>付款凭证<input name="proof" type="file" accept="image/png,image/jpeg" required></label><small>单张 JPEG 或 PNG，最多 3 MiB、800 万像素。请勿上传真实信息进行演练。</small>
+<button>提交订单，等待核款</button></form></section>
+{% elif view=="done" %}
+<section><h2>已收单，待团长核款</h2><p>请记录订单号 {{ oid }}</p><small>请勿重复付款。需要修改请与团长核对订单号。</small><a href="/">再填一单</a></section>
+{% elif view=="login" %}
+<section><h2>团长登录</h2><form method="post">{{ csrf() }}<label>团长口令<input type="password" name="password" required maxlength="256" autocomplete="current-password"></label><button>进入核价后台</button></form></section>
+{% elif view=="admin" %}
+<section><h2>{{ '已停止收单' if closed else '收单中' }} · 共 {{ orders|length }} 单</h2>
+<p>已人工核款 {{ checked }} 单　待核 {{ orders|length-checked }} 单</p><small>用实际入账记录核实金额和交易号。付款图片只能作为查询线索。</small>
+<div class="row"><a href="/admin/export/pricing">核价 Excel</a><a href="/admin/export/factory">工厂单 Excel</a></div>
+<a href="/admin/export/review">内部确认 Excel · 仅团长</a>
+<div class="row">{% if not closed %}<form method="post" action="/close">{{ csrf() }}<button class="warn">立即结束收单</button></form>{% endif %}<form method="post" action="/logout">{{ csrf() }}<button class="light">退出登录</button></form></div></section>
+{% for r in orders %}<section><h2>{{ r.buyer_name }}　¥{{ r.amount_due }}</h2>
+<small>{{ r.order_id }}　{{ r.created }}</small>
+<p>{{ r.color }} / {{ r.size }} × {{ r.quantity }}</p><p>{{ r.shipping }}</p>
+<a target="_blank" rel="noopener" href="{{ url_for('attachment', oid=r.order_id) }}">查看受保护的付款凭证</a>
+{% if r.tx %}<p><b>已人工核款 · {{ r.tx }}</b></p>
+{% if r.sent %}<small>已标记发厂，已从待发草稿排除。</small>{% else %}
+<form method="post" action="{{ url_for('mark_sent', oid=r.order_id) }}">{{ csrf() }}<button>已人工发厂，移出草稿</button></form>{% endif %}
+{% else %}<form method="post" action="{{ url_for('check', oid=r.order_id) }}">{{ csrf() }}
+<label>实际入账金额<input name="actual" inputmode="decimal" required></label>
+<label>唯一交易号<input name="tx" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" required></label>
+<label><input name="verified" type="checkbox" value="yes" required> 我已核对实际账单、订单及退改情况</label>
+<button>确认核款</button></form>{% endif %}</section>{% endfor %}
+{% else %}<section><h2>{{ message }}</h2><small>请返回原页面核实。不要重复付款。</small></section>{% endif %}
+</main></html>
